@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Corrigé étape par étape : construire le mini-outil d'administration Windows en PowerShell, de la page blanche au script final.">
+  <meta name="keywords" content="PowerShell, administration Windows, script, corrigé, tutoriel, mode 83, TSSR">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="theme-color" content="#0a0a0f">
+  <meta name="language" content="French">
+  <meta name="author" content="MODE 83 · Atelier PowerShell TSSR">
+  <meta name="robots" content="index, follow">
+  <meta property="og:title" content="Corrigé progressif · Mini-outil d'administration PowerShell — MODE 83">
+  
+  
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+
+  <!-- Favicon principal -->
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
+
+  <!-- Version haute résolution -->
+  <link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192x192.png">
+
+  <!-- Option WebP moderne -->
+  <link rel="icon" type="image/webp" href="images/favicon.webp">
+
+  <!-- Compatibilité Apple -->
+  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+
+  <title>Corrigé progressif · Mini-outil d'administration PowerShell — MODE 83</title>
+
+  <style>
+    /* ===== Couleurs, calibrées WCAG AAA, bascule via [data-theme] ===== */
+    :root, [data-theme="dark"] {
+      --bg:#0a0a0f; --bg-2:#101019;
+      --surface:rgba(255,255,255,.045); --surface-2:rgba(255,255,255,.075);
+      --surface-bd:rgba(232,196,104,.28); --surface-bd-2:rgba(232,196,104,.5);
+      --text:#f6f3ea; --text-muted:#cdc8ba;
+      --gold:#e8c468; --gold-text:#f0d488; --gold-soft:rgba(232,196,104,.12);
+      --focus:#ffd97a; --shadow:0 18px 48px rgba(0,0,0,.55);
+      --hero-glow:radial-gradient(120% 80% at 50% -10%, rgba(232,196,104,.16), transparent 60%);
+    }
+    [data-theme="light"] {
+      --bg:#f4f1ea; --bg-2:#ece7da;
+      --surface:rgba(255,255,255,.78); --surface-2:rgba(255,255,255,.92);
+      --surface-bd:rgba(138,109,26,.32); --surface-bd-2:rgba(138,109,26,.55);
+      --text:#15131a; --text-muted:#4a463d;
+      --gold:#b8901e; --gold-text:#7a5d0e; --gold-soft:rgba(138,109,26,.10);
+      --focus:#6b5310; --shadow:0 16px 40px rgba(90,74,30,.18);
+      --hero-glow:radial-gradient(120% 80% at 50% -10%, rgba(184,144,30,.14), transparent 60%);
+    }
+    /* La console reste sombre dans les deux thèmes (identité PowerShell) */
+    .code__body {
+      --cbg:#07070c; --ctext:#e9e6dc;
+      --t-com:#7c8a93; --t-str:#9ecb8a; --t-var:#79c7d6;
+      --t-cmd:#f0d488; --t-kw:#d98ac0; --t-op:#e0a86a; --t-num:#c4b5f0;
+    }
+
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior:auto; }
+      *,*::before,*::after { animation:none !important; transition:none !important; }
+    }
+    body {
+      background:var(--bg); background-image:var(--hero-glow); background-repeat:no-repeat;
+      color:var(--text); font-family:'Atkinson Hyperlegible',system-ui,sans-serif;
+      font-size:1.12rem; line-height:1.72; letter-spacing:.1px; min-height:100vh;
+      transition:background-color .35s ease, color .35s ease;
+    }
+    h1,h2,h3 { font-family:'Playfair Display',Georgia,serif; color:var(--text); }
+    code,kbd,.mono { font-family:'JetBrains Mono',monospace; }
+    p code, li code {
+      background:var(--gold-soft); border:1px solid var(--surface-bd);
+      border-radius:6px; padding:.05rem .35rem; color:var(--gold-text); font-size:.95em;
+    }
+    a { color:var(--gold-text); text-underline-offset:3px; }
+    a:focus-visible,button:focus-visible {
+      outline:3px solid var(--focus); outline-offset:3px; border-radius:6px;
+    }
+    .skip-link {
+      position:absolute; left:12px; top:-60px; background:var(--gold); color:#15131a;
+      padding:.6rem 1rem; border-radius:10px; font-weight:700; z-index:2000; transition:top .2s ease;
+    }
+    .skip-link:focus { top:12px; color:#15131a; }
+
+    .topbar {
+      position:sticky; top:0; z-index:1000; backdrop-filter:blur(14px);
+      background:color-mix(in srgb, var(--bg) 82%, transparent);
+      border-bottom:1px solid var(--surface-bd);
+    }
+    .brand-badge {
+      font-family:'JetBrains Mono',monospace; font-size:.82rem; font-weight:600;
+      letter-spacing:1.5px; text-transform:uppercase; color:var(--gold-text);
+      border:1px solid var(--surface-bd-2); padding:.35rem .7rem; border-radius:999px;
+      background:var(--gold-soft);
+    }
+    .theme-toggle {
+      display:inline-flex; align-items:center; gap:.55rem; min-height:48px; padding:.5rem 1rem;
+      font-family:'Atkinson Hyperlegible',sans-serif; font-weight:700; font-size:1rem;
+      color:var(--text); background:var(--surface-2); border:1px solid var(--surface-bd-2);
+      border-radius:999px; cursor:pointer; transition:transform .15s ease, background-color .25s ease;
+    }
+    .theme-toggle:hover { transform:translateY(-1px); }
+    .theme-toggle .ico { font-size:1.25rem; line-height:1; }
+    [data-theme="dark"]  .theme-toggle .label-dark  { display:none; }
+    [data-theme="light"] .theme-toggle .label-light { display:none; }
+
+    .hero { padding:clamp(2.5rem,6vw,4rem) 0 1.5rem; }
+    .eyebrow {
+      font-family:'JetBrains Mono',monospace; font-size:.8rem; font-weight:600;
+      letter-spacing:3px; text-transform:uppercase; color:var(--gold-text); margin-bottom:1rem;
+    }
+    .hero h1 { font-size:clamp(2rem,5vw,3.2rem); font-weight:800; line-height:1.14; margin-bottom:1rem; }
+    .hero h1 .accent { color:var(--gold-text); font-style:italic; }
+    .hero .lead { font-size:1.18rem; color:var(--text-muted); max-width:62ch; }
+    .stepmap {
+      display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1.5rem;
+    }
+    .stepmap a {
+      font-family:'JetBrains Mono',monospace; font-size:.85rem; font-weight:600;
+      text-decoration:none; color:var(--text); background:var(--surface-2);
+      border:1px solid var(--surface-bd); border-radius:999px; padding:.4rem .85rem;
+      transition:transform .15s ease, border-color .25s ease;
+    }
+    .stepmap a:hover { transform:translateY(-2px); border-color:var(--surface-bd-2); }
+    .stepmap a b { color:var(--gold-text); }
+
+    section { padding:clamp(2rem,4.5vw,3rem) 0; }
+    .step-tag {
+      display:inline-flex; align-items:center; gap:.6rem;
+      font-family:'JetBrains Mono',monospace; font-weight:600; color:var(--gold-text);
+      letter-spacing:1px; font-size:.95rem; margin-bottom:.4rem;
+    }
+    .step-tag .dot {
+      width:34px; height:34px; border-radius:10px; display:grid; place-items:center;
+      background:var(--gold-soft); border:1px solid var(--surface-bd-2); color:var(--gold-text);
+      font-size:1.05rem;
+    }
+    .section-title { font-size:clamp(1.5rem,3.2vw,2rem); font-weight:700; margin:.1rem 0 1.2rem; }
+
+    .panel {
+      background:var(--surface); border:1px solid var(--surface-bd); border-radius:18px;
+      padding:1.5rem 1.6rem; backdrop-filter:blur(8px); box-shadow:var(--shadow);
+    }
+    .panel + .panel { margin-top:1rem; }
+    .panel h3 { font-size:1.15rem; font-weight:700; margin:.2rem 0 .6rem; }
+    .panel ul { margin-bottom:0; }
+    .panel li { padding:.15rem 0; }
+
+    .discover {
+      border-left:3px solid var(--surface-bd-2); padding:.4rem 0 .4rem 1rem;
+      margin:.2rem 0 1rem; color:var(--text-muted);
+    }
+    .discover b { color:var(--gold-text); }
+
+    /* ===== Carte de code ===== */
+    .code {
+      border:1px solid var(--surface-bd-2); border-radius:14px; overflow:hidden;
+      box-shadow:var(--shadow); margin:1rem 0 0;
+    }
+    .code__bar {
+      display:flex; align-items:center; justify-content:space-between; gap:1rem;
+      background:#11111a; border-bottom:1px solid rgba(255,255,255,.08);
+      padding:.55rem .9rem;
+    }
+    .code__name {
+      font-family:'JetBrains Mono',monospace; font-size:.82rem; color:#cbb978; letter-spacing:.5px;
+    }
+    .code__copy {
+      font-family:'Atkinson Hyperlegible',sans-serif; font-size:.85rem; font-weight:700;
+      color:#0a0a0f; background:var(--gold); border:none; border-radius:8px;
+      padding:.35rem .8rem; cursor:pointer; min-height:34px;
+    }
+    .code__copy:hover { filter:brightness(1.08); }
+    .code__copy.ok { background:#7fd6a0; }
+    .code__body {
+      background:var(--cbg); color:var(--ctext); margin:0;
+      padding:1.1rem 1.2rem; overflow-x:auto;
+      font-family:'JetBrains Mono',monospace; font-size:.92rem; line-height:1.65;
+      tab-size:4;
+    }
+    .code__body .t-com { color:var(--t-com); font-style:italic; }
+    .code__body .t-str { color:var(--t-str); }
+    .code__body .t-var { color:var(--t-var); }
+    .code__body .t-cmd { color:var(--t-cmd); font-weight:600; }
+    .code__body .t-kw  { color:var(--t-kw);  font-weight:600; }
+    .code__body .t-op  { color:var(--t-op); }
+    .code__body .t-num { color:var(--t-num); }
+
+    .ps-src { display:none; }
+
+    .result {
+      font-family:'JetBrains Mono',monospace; font-size:.86rem; color:var(--text-muted);
+      background:var(--surface-2); border:1px dashed var(--surface-bd-2); border-radius:10px;
+      padding:.7rem .9rem; margin-top:.7rem; white-space:pre-wrap;
+    }
+
+    .callout {
+      background:var(--gold-soft); border:1px solid var(--surface-bd-2); border-radius:14px;
+      padding:1.1rem 1.3rem; margin-top:1rem;
+    }
+    .callout strong { color:var(--gold-text); }
+
+    footer { border-top:1px solid var(--surface-bd); padding:2rem 0; color:var(--text-muted); font-size:1rem; }
+
+    .to-top {
+      position:fixed; right:22px; bottom:22px; z-index:900; width:52px; height:52px;
+      border-radius:50%; background:var(--gold); color:#15131a; border:none; font-size:1.5rem;
+      cursor:pointer; box-shadow:var(--shadow); opacity:0; pointer-events:none;
+      transition:opacity .3s ease, transform .15s ease;
+    }
+    .to-top.show { opacity:1; pointer-events:auto; }
+    .to-top:hover { transform:translateY(-3px); }
+
+    .toast {
+      position:fixed; left:50%; bottom:30px; transform:translateX(-50%) translateY(20px);
+      background:var(--text); color:var(--bg); font-weight:700; padding:.7rem 1.2rem;
+      border-radius:12px; opacity:0; pointer-events:none; transition:opacity .25s ease, transform .25s ease;
+      z-index:1500;
+    }
+    .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+    @media print {
+      .topbar,.to-top,.skip-link,.theme-toggle,.code__copy,.stepmap { display:none !important; }
+      body { background:#fff; color:#000; font-size:10.5pt; }
+      .panel,.code { border:1px solid #999; box-shadow:none; break-inside:avoid; }
+      .code__body { background:#f5f5f5; color:#000; }
+      .code__body .t-com,.code__body .t-str,.code__body .t-var,
+      .code__body .t-cmd,.code__body .t-kw,.code__body .t-op,.code__body .t-num { color:#000; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+
+  <div class="topbar">
+    <div class="container d-flex align-items-center justify-content-between py-2">
+      <span class="brand-badge">MODE 83 · Corrigé TSSR</span>
+      <button id="themeToggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Changer de thème clair ou sombre">
+        <span class="ico" aria-hidden="true">☾</span>
+        <span class="label-dark">Mode clair</span>
+        <span class="label-light">Mode sombre</span>
+      </button>
+    </div>
+  </div>
+
+  <main id="contenu">
+    <header class="hero">
+      <div class="container">
+        <p class="eyebrow">Corrigé · à utiliser après la séance ou en révision</p>
+        <h1>Le corrigé <span class="accent">progressif</span>, étape par étape.</h1>
+        <p class="lead">On reconstruit l'outil exactement comme en classe&nbsp;: <br> de la page blanche au script final,
+        une couche à la fois. <br> Chaque bloc de code est commenté en français et copiable d'un clic.</p>
+        <nav class="stepmap" aria-label="Aller à une étape">
+          <a href="#etape0"><b>0</b> · Mise en route</a>
+          <a href="#etape1"><b>1</b> · Le squelette</a>
+          <a href="#etape2"><b>2</b> · Fonctions 1–5</a>
+          <a href="#etape3"><b>3</b> · Fonctions 6–10</a>
+          <a href="#etape4"><b>4</b> · Finitions</a>
+          <a href="#etape5"><b>5</b> · Script final</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- ===== Comment lire ===== -->
+    <section>
+      <div class="container">
+        <div class="panel">
+          <h3>Comment lire ce corrigé</h3>
+          <p class="mb-0">Chaque étape <strong>ajoute une couche</strong> au fichier précédent. <br> On commence par
+          faire tourner un menu vide, puis on remplit les fonctions une à une, et on termine par les finitions. <br>
+          Si vous êtes bloqué, vous pouvez comparer votre code à l'étape concernée — pas besoin de tout regarder d'un coup.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ÉTAPE 0 ===== -->
+    <section id="etape0">
+      <div class="container">
+        <p class="step-tag"><span class="dot">0</span> Mise en route · 20 min</p>
+        <h2 class="section-title">Afficher et lire du texte</h2>
+        <div class="panel">
+          <p>Avant tout, on vérifie deux choses&nbsp;: <br> savoir <strong>afficher</strong> un message
+          (<code>Write-Host</code>) et savoir <strong>lire</strong> une saisie (<code>Read-Host</code>). <br>
+          Créez le fichier <code>Outil-Admin-Windows.ps1</code> et tapez&nbsp;:</p>
+        </div>
+        <div class="code" data-name="Étape 0 — premiers pas">
+          <script type="text/plain" class="ps-src">
+# Affiche un message a l'ecran
+Write-Host "Bonjour, l'outil demarre."
+
+# Demande une information et la range dans une variable
+$nom = Read-Host "Quel est votre prenom"
+
+# Affiche la variable dans une phrase
+Write-Host "Bienvenue $nom !"
+
+# Attend que l'utilisateur appuie sur Entree
+Read-Host "Appuyez sur Entree pour fermer la fenetre"
+          </script>
+        </div>
+        <p class="result" aria-label="Résultat attendu">Résultat à l'écran :
+Bonjour, l'outil demarre.
+Quel est votre prenom: Jean
+Bienvenue Jean !</p>
+      </div>
+    </section>
+
+    <!-- ===== ÉTAPE 1 ===== -->
+    <section id="etape1">
+      <div class="container">
+        <p class="step-tag"><span class="dot">1</span> Le squelette · 40 min</p>
+        <h2 class="section-title">Un menu qui tourne en boucle</h2>
+        <div class="panel">
+          <p>Le cœur de l'outil&nbsp;: une boucle <code>while</code> qui réaffiche le menu, lit le choix, puis
+          aiguille avec <code>switch</code>. <br> On ajoute tout de suite l'option <strong>Quitter</strong> et deux
+          petits outils d'affichage réutilisables (<code>Show-Entete</code>, <code>Wait-Pause</code>). <br>
+          Les fonctions sont d'abord <strong>vides</strong>&nbsp;: l'important est que le menu tourne.</p>
+        </div>
+        <div class="code" data-name="Étape 1 — le squelette du menu">
+          <script type="text/plain" class="ps-src">
+# Force l'encodage UTF-8 pour les accents
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+# Couleurs de l'outil
+$CTitre  = "Yellow"
+$CAlerte = "Red"
+
+# Affiche un titre encadre en haut de chaque section
+function Show-Entete {
+    param([string]$Titre)
+    Write-Host ""
+    Write-Host ("=" * 50) -ForegroundColor $CTitre
+    Write-Host "  $Titre" -ForegroundColor $CTitre
+    Write-Host ("=" * 50) -ForegroundColor $CTitre
+    Write-Host ""
+}
+
+# Met en pause jusqu'a l'appui sur Entree
+function Wait-Pause {
+    Read-Host "Appuyez sur Entree pour revenir au menu" | Out-Null
+}
+
+# Pour l'instant, chaque fonction est un simple message a remplacer plus tard
+function Show-Infos { Show-Entete "1. INFOS"; Write-Host "A completer..."; Wait-Pause }
+
+# Le menu principal
+function Show-Menu {
+    # Variable qui maintient la boucle active
+    $continuer = $true
+    # On boucle tant que l'utilisateur ne quitte pas
+    while ($continuer) {
+        # Ecran propre a chaque tour
+        Clear-Host
+        Write-Host " MENU D'ADMINISTRATION" -ForegroundColor $CTitre
+        Write-Host "  1. Informations systeme"
+        Write-Host "  Q. Quitter"
+        # Lit le choix de l'utilisateur
+        $choix = Read-Host " Votre choix"
+        # Aiguille vers la bonne fonction
+        switch ($choix) {
+            "1" { Show-Infos }
+            "Q" { $continuer = $false }
+            default {
+                Write-Host " Choix invalide." -ForegroundColor $CAlerte
+                Start-Sleep -Seconds 1
+            }
+        }
+    }
+    Write-Host " A bientot !" -ForegroundColor $CTitre
+}
+
+# Lance l'outil
+Show-Menu
+          </script>
+        </div>
+        <div class="callout">
+          <strong>À retenir.</strong> <br> Tant que ce squelette ne tourne pas correctement (le menu se réaffiche,
+          « Q » quitte, un mauvais choix affiche une alerte), inutile d'ajouter des commandes. <br> On consolide la base d'abord.
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ÉTAPE 2 ===== -->
+    <section id="etape2">
+      <div class="container">
+        <p class="step-tag"><span class="dot">2</span> Fonctions 1 à 5 · 1 h 00</p>
+        <h2 class="section-title">Remplir les cinq premières commandes</h2>
+        <div class="panel">
+          <p>On remplace les fonctions vides par du vrai contenu, <strong>une à la fois</strong>. <br>
+          Pour chacune, on part de la commande de découverte donnée dans l'énoncé, puis on met le résultat
+          en forme avec <code>Select-Object</code> et <code>Format-Table</code>.</p>
+          <p class="discover mb-0">🔎 <b>Réflexe de découverte</b> — pour savoir ce qu'une commande renvoie&nbsp;:
+          <code>Get-Service | Get-Member</code> liste les propriétés disponibles, et
+          <code>Get-Help Get-Service -Examples</code> montre des usages concrets.</p>
+        </div>
+        <div class="code" data-name="Étape 2 — fonctions 1 à 5">
+          <script type="text/plain" class="ps-src">
+# ===== 1. INFORMATIONS SYSTEME =====
+function Show-Infos {
+    Show-Entete "1. INFORMATIONS SYSTEME"
+    # Recupere les infos du systeme d'exploitation
+    $os = Get-CimInstance Win32_OperatingSystem
+    # Recupere les infos materielles
+    $pc = Get-CimInstance Win32_ComputerSystem
+    # Affiche le nom de la machine
+    Write-Host " Machine      : $env:COMPUTERNAME"
+    # Affiche le systeme et sa version
+    Write-Host " Systeme      : $($os.Caption)"
+    Write-Host " Version      : $($os.Version)"
+    # Calcule la RAM totale en Go
+    $ram = [math]::Round($pc.TotalPhysicalMemory / 1GB, 1)
+    Write-Host " Memoire (Go) : $ram"
+    # Affiche la date du dernier demarrage
+    Write-Host " Demarre le   : $($os.LastBootUpTime)"
+    Wait-Pause
+}
+
+# ===== 2. ESPACE DISQUE =====
+function Show-Disques {
+    Show-Entete "2. ESPACE DISQUE"
+    # Recupere les disques locaux (DriveType 3) et calcule l'espace libre
+    Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" |
+        Select-Object DeviceID,
+            @{ N = "Total(Go)"; E = { [math]::Round($_.Size / 1GB, 1) } },
+            @{ N = "Libre(Go)"; E = { [math]::Round($_.FreeSpace / 1GB, 1) } },
+            @{ N = "% Libre";   E = { [math]::Round($_.FreeSpace / $_.Size * 100, 0) } } |
+        Format-Table -AutoSize
+    Wait-Pause
+}
+
+# ===== 3. TOP 10 DES PROCESSUS =====
+function Show-Processus {
+    Show-Entete "3. TOP 10 PROCESSUS (memoire)"
+    # Trie les processus par memoire decroissante et garde les 10 premiers
+    Get-Process |
+        Sort-Object WorkingSet -Descending |
+        Select-Object -First 10 ProcessName,
+            Id,
+            @{ N = "Mem(Mo)"; E = { [math]::Round($_.WorkingSet / 1MB, 1) } } |
+        Format-Table -AutoSize
+    Wait-Pause
+}
+
+# ===== 4. SERVICES WINDOWS =====
+function Show-Services {
+    Show-Entete "4. SERVICES WINDOWS"
+    # Demande quel etat de service afficher
+    Write-Host " 1 = en cours    2 = arretes"
+    $c = Read-Host " Votre choix"
+    # Choisit l'etat a filtrer selon la saisie
+    $etat = if ($c -eq "2") { "Stopped" } else { "Running" }
+    # Affiche les services correspondants
+    Get-Service |
+        Where-Object { $_.Status -eq $etat } |
+        Sort-Object DisplayName |
+        Select-Object Status, Name, DisplayName |
+        Format-Table -AutoSize
+    Wait-Pause
+}
+
+# ===== 5. CONFIGURATION RESEAU =====
+function Show-Reseau {
+    Show-Entete "5. CONFIGURATION RESEAU"
+    # Parcourt chaque interface reseau active
+    Get-NetIPConfiguration | ForEach-Object {
+        Write-Host " Interface  : $($_.InterfaceAlias)"
+        Write-Host "   IPv4       : $($_.IPv4Address.IPAddress)"
+        Write-Host "   Passerelle : $($_.IPv4DefaultGateway.NextHop)"
+        Write-Host "   DNS        : $($_.DNSServer.ServerAddresses -join ', ')"
+        Write-Host ""
+    }
+    Wait-Pause
+}
+          </script>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ÉTAPE 3 ===== -->
+    <section id="etape3">
+      <div class="container">
+        <p class="step-tag"><span class="dot">3</span> Fonctions 6 à 10 · 1 h 00</p>
+        <h2 class="section-title">Les cinq dernières commandes</h2>
+        <div class="panel">
+          <p>Même méthode. Deux nouveautés utiles ici&nbsp;: le test de connectivité et la lecture des journaux
+          peuvent <strong>échouer</strong> (cible injoignable, droits insuffisants). <br> On les protège donc avec
+          <code>try / catch</code> — c'est exactement ce que demande l'énoncé.</p>
+        </div>
+        <div class="code" data-name="Étape 3 — fonctions 6 à 10">
+          <script type="text/plain" class="ps-src">
+# ===== 6. TEST DE CONNECTIVITE =====
+function Show-Ping {
+    Show-Entete "6. TEST DE CONNECTIVITE"
+    # Demande la cible (valeur par defaut si rien n'est saisi)
+    $cible = Read-Host " Cible (ex: 8.8.8.8)"
+    if ([string]::IsNullOrWhiteSpace($cible)) { $cible = "8.8.8.8" }
+    # Protege l'operation : la cible peut etre injoignable
+    try {
+        Test-Connection -ComputerName $cible -Count 4 -ErrorAction Stop |
+            Select-Object Address,
+                @{ N = "Temps(ms)"; E = { $_.ResponseTime } } |
+            Format-Table -AutoSize
+        Write-Host " La cible repond." -ForegroundColor $COk
+    } catch {
+        Write-Host " Echec : $cible est injoignable." -ForegroundColor $CAlerte
+    }
+    Wait-Pause
+}
+
+# ===== 7. MISES A JOUR INSTALLEES =====
+function Show-MAJ {
+    Show-Entete "7. MISES A JOUR (10 dernieres)"
+    # Trie les correctifs du plus recent au plus ancien
+    Get-HotFix |
+        Sort-Object InstalledOn -Descending |
+        Select-Object -First 10 HotFixID, Description, InstalledOn |
+        Format-Table -AutoSize
+    Wait-Pause
+}
+
+# ===== 8. ERREURS SYSTEME RECENTES =====
+function Show-Erreurs {
+    Show-Entete "8. ERREURS SYSTEME RECENTES"
+    # Lecture du journal protegee (droits Admin conseilles)
+    try {
+        Get-WinEvent -FilterHashtable @{ LogName = "System"; Level = 2 } -MaxEvents 15 -ErrorAction Stop |
+            Select-Object TimeCreated, ProviderName, Id |
+            Format-Table -AutoSize
+    } catch {
+        Write-Host " Aucune erreur, ou droits Administrateur requis." -ForegroundColor $CAlerte
+    }
+    Wait-Pause
+}
+
+# ===== 9. COMPTES UTILISATEURS LOCAUX =====
+function Show-Comptes {
+    Show-Entete "9. COMPTES UTILISATEURS LOCAUX"
+    # Lecture protegee des comptes du poste
+    try {
+        Get-LocalUser |
+            Select-Object Name, Enabled, Description |
+            Format-Table -AutoSize
+    } catch {
+        Write-Host " Lecture des comptes impossible." -ForegroundColor $CAlerte
+    }
+    Wait-Pause
+}
+
+# ===== 10. PROGRAMMES AU DEMARRAGE =====
+function Show-Demarrage {
+    Show-Entete "10. PROGRAMMES AU DEMARRAGE"
+    # Liste les programmes lances avec Windows
+    Get-CimInstance Win32_StartupCommand |
+        Select-Object Name, Command, Location |
+        Format-List
+    Wait-Pause
+}
+          </script>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ÉTAPE 4 ===== -->
+    <section id="etape4">
+      <div class="container">
+        <p class="step-tag"><span class="dot">4</span> Finitions · 40 min</p>
+        <h2 class="section-title">Couleurs, sécurité et confort</h2>
+        <div class="panel">
+          <p>L'outil marche déjà. On le rend plus professionnel avec trois ajouts&nbsp;:</p>
+          <ul>
+            <li>des <strong>couleurs cohérentes</strong> via des variables (<code>$COk</code>, <code>$CTexte</code>…) passées à <code>-ForegroundColor</code>&nbsp;;</li>
+            <li>un <strong>bandeau de droits</strong> qui prévient quand la console n'est pas en mode Administrateur&nbsp;;</li>
+            <li>un <strong>commentaire en français au-dessus de chaque ligne</strong> — exigence du barème.</li>
+          </ul>
+        </div>
+        <div class="code" data-name="Étape 4 — détection des droits Administrateur">
+          <script type="text/plain" class="ps-src">
+# Couleurs completes de l'outil (a placer en haut du fichier)
+$CTitre  = "Yellow"
+$CTexte  = "Gray"
+$COk     = "Green"
+$CAlerte = "Red"
+
+# Indique si la console est lancee en tant qu'Administrateur
+function Test-Admin {
+    # Recupere l'identite de l'utilisateur courant
+    $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+    # Cree un objet pour interroger ses roles
+    $principal = New-Object Security.Principal.WindowsPrincipal($id)
+    # Renvoie Vrai si l'utilisateur appartient au role Administrateur
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+          </script>
+        </div>
+        <div class="callout">
+          <strong>Pourquoi c'est utile&nbsp;? <br></strong> Les journaux d'événements (fonction&nbsp;8) sont souvent vides
+          sans droits élevés. <br> Le bandeau explique au technicien pourquoi — au lieu de le laisser croire à un bug.
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ÉTAPE 5 ===== -->
+    <section id="etape5">
+      <div class="container">
+        <p class="step-tag"><span class="dot">5</span> Assemblage · 20 min</p>
+        <h2 class="section-title">Le menu final et le script complet</h2>
+        <div class="panel">
+          <p>Dernière pièce&nbsp;: le menu complet qui relie les 10 fonctions, avec le bandeau de droits.
+          On le place en bas du fichier, juste avant l'appel <code>Show-Menu</code>.</p>
+        </div>
+        <div class="code" data-name="Étape 5 — le menu final">
+          <script type="text/plain" class="ps-src">
+# ===== MENU PRINCIPAL =====
+function Show-Menu {
+    # Variable qui maintient la boucle active
+    $continuer = $true
+    # On boucle tant que l'utilisateur ne quitte pas
+    while ($continuer) {
+        # Ecran propre a chaque tour
+        Clear-Host
+        Write-Host "==================================================" -ForegroundColor $CTitre
+        Write-Host "   MODE 83 - OUTIL D'ADMINISTRATION WINDOWS 10/11 " -ForegroundColor $CTitre
+        Write-Host "==================================================" -ForegroundColor $CTitre
+        # Affiche un bandeau selon les droits
+        if (Test-Admin) {
+            Write-Host " [ Mode Administrateur ]" -ForegroundColor $COk
+        } else {
+            Write-Host " [ Mode standard - options limitees ]" -ForegroundColor $CAlerte
+        }
+        Write-Host ""
+        # Les 10 choix du menu
+        Write-Host "  1. Informations systeme"
+        Write-Host "  2. Espace disque"
+        Write-Host "  3. Top 10 processus"
+        Write-Host "  4. Services Windows"
+        Write-Host "  5. Configuration reseau"
+        Write-Host "  6. Test de connectivite"
+        Write-Host "  7. Mises a jour installees"
+        Write-Host "  8. Erreurs systeme"
+        Write-Host "  9. Comptes locaux"
+        Write-Host " 10. Programmes au demarrage"
+        Write-Host "  Q. Quitter" -ForegroundColor $CTitre
+        Write-Host ""
+        # Lit le choix de l'utilisateur
+        $choix = Read-Host " Votre choix"
+        # Aiguille vers la bonne fonction
+        switch ($choix) {
+            "1"  { Show-Infos }
+            "2"  { Show-Disques }
+            "3"  { Show-Processus }
+            "4"  { Show-Services }
+            "5"  { Show-Reseau }
+            "6"  { Show-Ping }
+            "7"  { Show-MAJ }
+            "8"  { Show-Erreurs }
+            "9"  { Show-Comptes }
+            "10" { Show-Demarrage }
+            "Q"  { $continuer = $false }
+            default {
+                Write-Host " Choix invalide." -ForegroundColor $CAlerte
+                Start-Sleep -Seconds 1
+            }
+        }
+    }
+    Write-Host " Fermeture. Merci d'avoir utilise l'outil MODE 83." -ForegroundColor $CTitre
+}
+
+# Lance l'outil
+Show-Menu
+          </script>
+        </div>
+        <div class="callout">
+          <strong>Le script complet est fourni en fichier <code>.ps1</code> prêt à l'emploi</strong>
+          (joint à ce corrigé). <br> Il rassemble l'en-tête, les outils d'affichage, les 10&nbsp;fonctions et ce menu. <br>
+          Pour le tester&nbsp;: clic droit&nbsp;&rarr; <em>Exécuter avec PowerShell</em>. Si l'exécution est bloquée&nbsp;:
+          <code>Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass</code> avant de lancer.
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Erreurs fréquentes ===== -->
+    <section>
+      <div class="container">
+        <p class="step-tag"><span class="dot">!</span> Bonus formateur</p>
+        <h2 class="section-title">Les erreurs les plus fréquentes</h2>
+        <div class="panel">
+          <ul class="mb-0">
+            <li><strong>Le menu ne revient pas&nbsp;:</strong> il manque <code>Wait-Pause</code> à la fin de la fonction, ou la boucle <code>while</code> n'entoure pas le menu.</li>
+            <li><strong>« Le terme … n'est pas reconnu »&nbsp;:</strong> faute de frappe dans le nom de la commande. La touche <kbd>Tab</kbd> complète le nom et évite l'erreur.</li>
+            <li><strong>Rien ne s'affiche pour les erreurs système&nbsp;:</strong> normal sans droits Administrateur — c'est le rôle du bandeau de prévenir.</li>
+            <li><strong>Le script ne se lance pas&nbsp;:</strong> politique d'exécution bloquée. Voir la commande <code>Set-ExecutionPolicy</code> ci-dessus.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p class="mb-1"><strong>MODE 83</strong> · Centre de formation numérique — Draguignan (Var)</p>
+      <p class="mb-0" style="color:var(--text-muted)">Titre professionnel TSSR · Atelier PowerShell · Corrigé progressif du formateur.</p>
+    </div>
+  </footer>
+
+  <button class="to-top" id="toTop" type="button" aria-label="Revenir en haut de la page">↑</button>
+  <div class="toast" id="toast" role="status" aria-live="polite">Code copié</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    /* ===== Coloration syntaxique PowerShell ===== */
+    function highlightPS(text){
+      let s = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      const re = /(&lt;#[\s\S]*?#&gt;)|(#[^\n]*)|("[^"]*")|('[^']*')|(\$[A-Za-z_][\w:]*)|(\b[A-Z][A-Za-z]+-[A-Za-z][A-Za-z]+\b)|(\b(?:while|if|else|switch|function|param|try|catch|return|in)\b)|(-[A-Za-z][A-Za-z0-9]*\b)|(\b\d+(?:GB|MB|KB|TB)?\b)/g;
+      return s.replace(re,(m,blk,ln,dq,sq,vr,cmd,kw,op,num)=>{
+        if(blk!==undefined) return '<span class="t-com">'+blk+'</span>';
+        if(ln!==undefined)  return '<span class="t-com">'+ln+'</span>';
+        if(dq!==undefined)  return '<span class="t-str">'+dq+'</span>';
+        if(sq!==undefined)  return '<span class="t-str">'+sq+'</span>';
+        if(vr!==undefined)  return '<span class="t-var">'+vr+'</span>';
+        if(cmd!==undefined) return '<span class="t-cmd">'+cmd+'</span>';
+        if(kw!==undefined)  return '<span class="t-kw">'+kw+'</span>';
+        if(op!==undefined)  return '<span class="t-op">'+op+'</span>';
+        if(num!==undefined) return '<span class="t-num">'+num+'</span>';
+        return m;
+      });
+    }
+
+    /* ===== Construction des cartes de code ===== */
+    document.querySelectorAll('.code').forEach(card => {
+      const src  = card.querySelector('.ps-src');
+      const raw  = src.textContent.replace(/^\n/, '').replace(/\s+$/, '');
+      const name = card.dataset.name || 'PowerShell';
+
+      const bar = document.createElement('div');
+      bar.className = 'code__bar';
+      bar.innerHTML = '<span class="code__name">'+name+'</span>' +
+                      '<button class="code__copy" type="button">Copier</button>';
+
+      const pre = document.createElement('pre');
+      pre.className = 'code__body';
+      const code = document.createElement('code');
+      code.innerHTML = highlightPS(raw);
+      pre.appendChild(code);
+
+      card.insertBefore(pre, src);
+      card.insertBefore(bar, pre);
+
+      bar.querySelector('.code__copy').addEventListener('click', async (e) => {
+        try {
+          await navigator.clipboard.writeText(raw);
+        } catch {
+          const t = document.createElement('textarea');
+          t.value = raw; document.body.appendChild(t); t.select();
+          document.execCommand('copy'); t.remove();
+        }
+        const btn = e.target;
+        btn.textContent = 'Copié ✓'; btn.classList.add('ok');
+        showToast();
+        setTimeout(() => { btn.textContent = 'Copier'; btn.classList.remove('ok'); }, 1800);
+      });
+    });
+
+    /* ===== Toast ===== */
+    const toast = document.getElementById('toast');
+    let toastTimer;
+    function showToast(){
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 1600);
+    }
+
+    /* ===== Bascule clair / sombre (en mémoire pour la session) ===== */
+    const root = document.documentElement;
+    const toggle = document.getElementById('themeToggle');
+    const icon = toggle.querySelector('.ico');
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) applyTheme('light');
+    function applyTheme(mode){
+      root.setAttribute('data-theme', mode);
+      const light = (mode === 'light');
+      icon.textContent = light ? '☀' : '☾';
+      toggle.setAttribute('aria-pressed', String(light));
+    }
+    toggle.addEventListener('click', () => {
+      applyTheme(root.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+    });
+
+    /* ===== Retour en haut ===== */
+    const toTop = document.getElementById('toTop');
+    window.addEventListener('scroll', () => toTop.classList.toggle('show', window.scrollY > 500));
+    toTop.addEventListener('click', () => {
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    });
+  </script>
+</body>
+</html>
